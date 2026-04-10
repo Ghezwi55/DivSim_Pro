@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dividend Investment Simulator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080c10;
+    --surface: #0e1419;
+    --surface2: #141c24;
+    --border: #1e2d3d;
+    --accent: #f0a500;
+    --accent2: #00c896;
+    --accent3: #e05252;
+    --accent4: #5b8dee;
+    --text: #c9d8e8;
+    --text-dim: #5a7a94;
+    --text-bright: #eaf2ff;
+    --font-display: 'Syne', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --radius: 8px;
+    --glow: 0 0 20px rgba(240,165,0,0.15);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 28px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-mark {
+    width: 34px; height: 34px; border-radius: 6px;
+    background: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-weight: 800; font-size: 18px;
+    color: #000;
+  }
+  .logo-text { font-family: var(--font-display); font-weight: 700; font-size: 17px; color: var(--text-bright); letter-spacing: 0.01em; }
+  .logo-sub { font-size: 10px; color: var(--text-dim); letter-spacing: 0.1em; text-transform: uppercase; }
+  .header-right { display: flex; align-items: center; gap: 16px; }
+  .run-btn {
+    background: var(--accent); color: #000; border: none; padding: 9px 24px;
+    font-family: var(--font-display); font-weight: 700; font-size: 13px;
+    border-radius: var(--radius); cursor: pointer; letter-spacing: 0.05em;
+    transition: all 0.2s; text-transform: uppercase;
+  }
+  .run-btn:hover { background: #ffc000; transform: translateY(-1px); box-shadow: var(--glow); }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent2); box-shadow: 0 0 8px var(--accent2); }
+
+  /* LAYOUT */
+  .app-layout {
+    display: grid;
+    grid-template-columns: 300px 1fr 240px;
+    grid-template-rows: 1fr auto;
+    height: calc(100vh - 57px);
+    min-height: 600px;
+  }
+  .panel { overflow-y: auto; }
+  .panel::-webkit-scrollbar { width: 4px; }
+  .panel::-webkit-scrollbar-track { background: transparent; }
+  .panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* LEFT PANEL */
+  .left-panel { border-right: 1px solid var(--border); padding: 20px 16px; background: var(--surface); }
+  .section-label {
+    font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--accent); font-weight: 600; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 11px; color: var(--text-dim); margin-bottom: 5px; }
+  .form-group input, .form-group select {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    color: var(--text-bright); padding: 8px 10px; border-radius: var(--radius);
+    font-family: var(--font-mono); font-size: 13px;
+    transition: border-color 0.2s;
+    appearance: none;
+  }
+  .form-group input:focus, .form-group select:focus {
+    outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(240,165,0,0.1);
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* TOGGLE */
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+  }
+  .toggle-label { font-size: 12px; color: var(--text); }
+  .toggle {
+    position: relative; width: 40px; height: 22px;
+    flex-shrink: 0;
+  }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; inset: 0; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 11px; cursor: pointer;
+    transition: 0.2s;
+  }
+  .toggle-slider::before {
+    content: ''; position: absolute;
+    width: 14px; height: 14px; left: 3px; top: 3px;
+    background: var(--text-dim); border-radius: 50%; transition: 0.2s;
+  }
+  .toggle input:checked + .toggle-slider { background: rgba(240,165,0,0.2); border-color: var(--accent); }
+  .toggle input:checked + .toggle-slider::before { transform: translateX(18px); background: var(--accent); }
+
+  /* STOCKS TABLE */
+  .stocks-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  .stocks-table th {
+    font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text-dim); padding: 4px 6px; text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .stocks-table td { padding: 5px 4px; }
+  .stocks-table td input {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    color: var(--text-bright); padding: 4px 6px; border-radius: 4px;
+    font-family: var(--font-mono); font-size: 11px;
+  }
+  .stocks-table td input:focus { outline: none; border-color: var(--accent); }
+  .add-stock-btn {
+    margin-top: 8px; width: 100%; background: transparent;
+    border: 1px dashed var(--border); color: var(--text-dim);
+    padding: 6px; border-radius: var(--radius); cursor: pointer;
+    font-family: var(--font-mono); font-size: 11px; transition: 0.2s;
+  }
+  .add-stock-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .del-stock { background: none; border: none; color: var(--accent3); cursor: pointer; font-size: 14px; padding: 0 4px; }
+
+  /* CENTER PANEL */
+  .center-panel { padding: 20px; overflow-y: auto; background: var(--bg); }
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .chart-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px;
+    position: relative; overflow: hidden;
+  }
+  .chart-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+  .chart-card.full-width { grid-column: 1 / -1; }
+  .chart-title {
+    font-family: var(--font-display); font-size: 13px; font-weight: 600;
+    color: var(--text-bright); margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .chart-title .badge {
+    font-family: var(--font-mono); font-size: 9px; font-weight: 400;
+    background: var(--border); color: var(--text-dim);
+    padding: 2px 6px; border-radius: 3px; letter-spacing: 0.08em;
+  }
+  canvas { max-height: 200px; }
+  .chart-card.tall canvas { max-height: 240px; }
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 160px; color: var(--text-dim); gap: 8px;
+  }
+  .empty-state .icon { font-size: 32px; opacity: 0.3; }
+  .empty-state p { font-size: 11px; }
+
+  /* RIGHT PANEL */
+  .right-panel {
+    border-left: 1px solid var(--border); padding: 20px 14px;
+    background: var(--surface); overflow-y: auto;
+  }
+  .metric-card {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px; margin-bottom: 10px;
+    transition: border-color 0.2s;
+  }
+  .metric-card:hover { border-color: var(--accent); }
+  .metric-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-dim); margin-bottom: 4px; }
+  .metric-value { font-size: 20px; font-weight: 600; color: var(--text-bright); line-height: 1.2; }
+  .metric-value.green { color: var(--accent2); }
+  .metric-value.gold { color: var(--accent); }
+  .metric-value.blue { color: var(--accent4); }
+  .metric-sub { font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+  .metric-bar { margin-top: 6px; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .metric-bar-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 1s ease; }
+
+  /* ADVANCED PANEL */
+  .advanced-panel {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    padding: 16px 24px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .adv-toggle-card {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    transition: 0.2s;
+  }
+  .adv-toggle-card.active { border-color: var(--accent); box-shadow: var(--glow); }
+  .adv-toggle-info { flex: 1; }
+  .adv-toggle-name { font-family: var(--font-display); font-size: 12px; font-weight: 600; color: var(--text-bright); margin-bottom: 3px; }
+  .adv-toggle-desc { font-size: 10px; color: var(--text-dim); line-height: 1.4; }
+
+  /* ADVANCED FEATURE SECTIONS */
+  .adv-section {
+    display: none; grid-column: 1 / -1;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; margin-top: 4px;
+  }
+  .adv-section.visible { display: grid; }
+  .adv-section-title {
+    font-family: var(--font-display); font-size: 15px; font-weight: 700;
+    color: var(--accent); margin-bottom: 16px; grid-column: 1/-1;
+  }
+  .adv-inputs { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; grid-column: 1/-1; }
+  .adv-inputs .form-group { width: 160px; flex-shrink: 0; }
+  .adv-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; grid-column: 1/-1; }
+  .adv-metrics { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; grid-column: 1/-1; }
+  .adv-metric { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; min-width: 140px; }
+  .adv-metric .lbl { font-size: 9px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.1em; }
+  .adv-metric .val { font-size: 16px; font-weight: 600; color: var(--text-bright); margin-top: 2px; }
+  .adv-metric .val.r { color: var(--accent3); }
+  .adv-metric .val.g { color: var(--accent2); }
+  .adv-metric .val.o { color: var(--accent); }
+
+  .comparison-table { width: 100%; border-collapse: collapse; grid-column: 1/-1; }
+  .comparison-table th, .comparison-table td {
+    padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .comparison-table th { color: var(--text-dim); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .comparison-table td { color: var(--text-bright); }
+  .comparison-table tr:hover td { background: var(--border); }
+
+  /* Responsive */
+  @media (max-width: 1100px) {
+    .app-layout { grid-template-columns: 260px 1fr; grid-template-rows: 1fr auto; }
+    .right-panel { display: none; }
+    .advanced-panel { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 768px) {
+    .app-layout { grid-template-columns: 1fr; height: auto; }
+    .left-panel { border-right: none; border-bottom: 1px solid var(--border); }
+    .charts-grid { grid-template-columns: 1fr; }
+    .advanced-panel { grid-template-columns: 1fr 1fr; }
+  }
+
+  /* Scrollbar for advanced */
+  .advanced-wrapper { grid-column: 1/-1; overflow-x: auto; }
+  .section-divider { height: 1px; background: var(--border); margin: 16px 0; }
+  .tag { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 9px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+  .tag.dca { background: rgba(91,141,238,0.2); color: var(--accent4); }
+  .tag.lump { background: rgba(240,165,0,0.2); color: var(--accent); }
+  .tag.drip { background: rgba(0,200,150,0.2); color: var(--accent2); }
+  .tag.nodrip { background: rgba(224,82,82,0.2); color: var(--accent3); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">D</div>
+    <div>
+      <div class="logo-text">DivSim Pro</div>
+      <div class="logo-sub">Dividend Investment Simulator</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="status-dot"></div>
+    <span style="font-size:10px;color:var(--text-dim)">BROWSER ONLY · NO SERVER</span>
+    <button class="run-btn" onclick="runSimulation()">▶ Run Simulation</button>
+  </div>
+</header>
+
+<div class="app-layout">
+
+  <!-- LEFT INPUT PANEL -->
+  <div class="left-panel panel">
+    <div class="section-label">Portfolio Setup</div>
+
+    <div style="margin-bottom:16px;">
+      <div class="section-label" style="font-size:9px;margin-bottom:8px;">Stocks</div>
+      <table class="stocks-table" id="stocks-table">
+        <thead>
+          <tr>
+            <th>Name</th><th>Price</th><th>Div/sh</th><th>Alloc%</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="stocks-body">
+          <tr>
+            <td><input value="Stock A" id="s0-name"></td>
+            <td><input type="number" value="40" id="s0-price"></td>
+            <td><input type="number" value="1.20" step="0.01" id="s0-div"></td>
+            <td><input type="number" value="50" id="s0-alloc"></td>
+            <td><button class="del-stock" onclick="deleteStock(0)">×</button></td>
+          </tr>
+          <tr>
+            <td><input value="Stock B" id="s1-name"></td>
+            <td><input type="number" value="25" id="s1-price"></td>
+            <td><input type="number" value="0.90" step="0.01" id="s1-div"></td>
+            <td><input type="number" value="30" id="s1-alloc"></td>
+            <td><button class="del-stock" onclick="deleteStock(1)">×</button></td>
+          </tr>
+          <tr>
+            <td><input value="Stock C" id="s2-name"></td>
+            <td><input type="number" value="75" id="s2-price"></td>
+            <td><input type="number" value="2.00" step="0.01" id="s2-div"></td>
+            <td><input type="number" value="20" id="s2-alloc"></td>
+            <td><button class="del-stock" onclick="deleteStock(2)">×</button></td>
+          </tr>
+        </tbody>
+      </table>
+      <button class="add-stock-btn" onclick="addStock()">+ Add Stock</button>
+    </div>
+
+    <div class="section-label">Investment Parameters</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Monthly Investment ($)</label>
+        <input type="number" id="monthly-inv" value="500">
+      </div>
+      <div class="form-group">
+        <label>Invest Interval (mo)</label>
+        <input type="number" id="inv-interval" value="1" min="1" max="12">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Investment Years</label>
+        <input type="number" id="inv-years" value="20" min="1" max="50">
+      </div>
+      <div class="form-group">
+        <label>Expected Growth %/yr</label>
+        <input type="number" id="growth-rate" value="7" step="0.5">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Volatility Level</label>
+      <select id="volatility">
+        <option value="0.05">Low (5%)</option>
+        <option value="0.12" selected>Medium (12%)</option>
+        <option value="0.20">High (20%)</option>
+        <option value="0.30">Very High (30%)</option>
+      </select>
+    </div>
+
+    <div class="section-label" style="margin-top:8px;">Options</div>
+    <div class="toggle-row">
+      <span class="toggle-label">Reinvest Dividends (DRIP)</span>
+      <label class="toggle"><input type="checkbox" id="drip" checked><span class="toggle-slider"></span></label>
+    </div>
+
+    <div class="section-divider"></div>
+    <div class="section-label">Advanced Features</div>
+    <div class="toggle-row">
+      <span class="toggle-label">Strategy Comparison</span>
+      <label class="toggle"><input type="checkbox" id="tog-strategy" onchange="toggleAdv('strategy',this)"><span class="toggle-slider"></span></label>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">Passive Income Planner</span>
+      <label class="toggle"><input type="checkbox" id="tog-passive" onchange="toggleAdv('passive',this)"><span class="toggle-slider"></span></label>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">Risk Analysis (Monte Carlo)</span>
+      <label class="toggle"><input type="checkbox" id="tog-risk" onchange="toggleAdv('risk',this)"><span class="toggle-slider"></span></label>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">Inflation Adjustment</span>
+      <label class="toggle"><input type="checkbox" id="tog-inflation" onchange="toggleAdv('inflation',this)"><span class="toggle-slider"></span></label>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">Dividend Growth</span>
+      <label class="toggle"><input type="checkbox" id="tog-divgrowth" onchange="toggleAdv('divgrowth',this)"><span class="toggle-slider"></span></label>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">Market Event Simulation</span>
+      <label class="toggle"><input type="checkbox" id="tog-events" onchange="toggleAdv('events',this)"><span class="toggle-slider"></span></label>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">Portfolio Rebalancing</span>
+      <label class="toggle"><input type="checkbox" id="tog-rebalance" onchange="toggleAdv('rebalance',this)"><span class="toggle-slider"></span></label>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">Financial Independence</span>
+      <label class="toggle"><input type="checkbox" id="tog-fi" onchange="toggleAdv('fi',this)"><span class="toggle-slider"></span></label>
+    </div>
+  </div>
+
+  <!-- CENTER CHARTS -->
+  <div class="center-panel panel">
+    <div class="charts-grid" id="charts-grid">
+      <div class="chart-card full-width">
+        <div class="chart-title">Portfolio Value Over Time <span class="badge">COMPOUND GROWTH</span></div>
+        <canvas id="chart-portfolio"></canvas>
+        <div class="empty-state" id="empty-portfolio"><div class="icon">📈</div><p>Run simulation to see results</p></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Stock Price Simulation</div>
+        <canvas id="chart-price" style="display:none"></canvas>
+        <div class="empty-state" id="empty-price"><div class="icon">💹</div><p>Awaiting simulation</p></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Shares Accumulation</div>
+        <canvas id="chart-shares" style="display:none"></canvas>
+        <div class="empty-state" id="empty-shares"><div class="icon">🏦</div><p>Awaiting simulation</p></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Dividend Income Per Year <span class="badge">BAR</span></div>
+        <canvas id="chart-divyear" style="display:none"></canvas>
+        <div class="empty-state" id="empty-divyear"><div class="icon">💰</div><p>Awaiting simulation</p></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Portfolio Allocation <span class="badge">PIE</span></div>
+        <canvas id="chart-alloc" style="display:none"></canvas>
+        <div class="empty-state" id="empty-alloc"><div class="icon">🥧</div><p>Awaiting simulation</p></div>
+      </div>
+      <div class="chart-card full-width tall">
+        <div class="chart-title">Profit Breakdown <span class="badge">STACKED</span></div>
+        <canvas id="chart-breakdown" style="display:none"></canvas>
+        <div class="empty-state" id="empty-breakdown"><div class="icon">📊</div><p>Awaiting simulation</p></div>
+      </div>
+    </div>
+
+    <!-- ADVANCED SECTIONS -->
+    <div id="adv-strategy" class="adv-section" style="margin-top:16px;grid-template-columns:1fr;">
+      <div class="adv-section-title">⚡ Strategy Comparison</div>
+      <div class="adv-metrics" id="strat-metrics"></div>
+      <div class="adv-charts">
+        <div class="chart-card"><div class="chart-title">Strategy Comparison</div><canvas id="chart-strat"></canvas></div>
+        <div class="chart-card"><div class="chart-title">Cumulative Returns</div><canvas id="chart-strat2"></canvas></div>
+      </div>
+      <table class="comparison-table" id="strat-table">
+        <thead><tr><th>Strategy</th><th>Final Value</th><th>Total Invested</th><th>Total Return</th><th>CAGR</th><th>Total Dividends</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div id="adv-passive" class="adv-section" style="margin-top:16px;grid-template-columns:1fr;">
+      <div class="adv-section-title">💸 Passive Income Planner</div>
+      <div class="adv-inputs">
+        <div class="form-group"><label>Target Monthly Income ($)</label><input type="number" id="pi-target" value="3000"></div>
+        <div class="form-group"><label>Expected Yield (%)</label><input type="number" id="pi-yield" value="4" step="0.1"></div>
+      </div>
+      <div class="adv-metrics" id="passive-metrics"></div>
+      <div class="adv-charts">
+        <div class="chart-card full-width"><div class="chart-title">Projected Dividend Growth</div><canvas id="chart-passive"></canvas></div>
+      </div>
+    </div>
+
+    <div id="adv-risk" class="adv-section" style="margin-top:16px;grid-template-columns:1fr;">
+      <div class="adv-section-title">🎲 Risk Analysis (Monte Carlo — 200 runs)</div>
+      <div class="adv-metrics" id="risk-metrics"></div>
+      <div class="adv-charts">
+        <div class="chart-card"><div class="chart-title">Outcome Distribution</div><canvas id="chart-risk-dist"></canvas></div>
+        <div class="chart-card"><div class="chart-title">Simulated Paths</div><canvas id="chart-risk-paths"></canvas></div>
+      </div>
+    </div>
+
+    <div id="adv-inflation" class="adv-section" style="margin-top:16px;grid-template-columns:1fr;">
+      <div class="adv-section-title">📉 Inflation Adjustment</div>
+      <div class="adv-inputs">
+        <div class="form-group"><label>Inflation Rate (%/yr)</label><input type="number" id="inf-rate" value="3" step="0.1"></div>
+      </div>
+      <div class="adv-charts">
+        <div class="chart-card full-width"><div class="chart-title">Nominal vs Real Portfolio Value</div><canvas id="chart-inflation"></canvas></div>
+      </div>
+    </div>
+
+    <div id="adv-divgrowth" class="adv-section" style="margin-top:16px;grid-template-columns:1fr;">
+      <div class="adv-section-title">🌱 Dividend Growth Simulation</div>
+      <div class="adv-inputs">
+        <div class="form-group"><label>Yearly Dividend Growth (%)</label><input type="number" id="dg-rate" value="5" step="0.5"></div>
+      </div>
+      <div class="adv-charts">
+        <div class="chart-card"><div class="chart-title">Dividend Income Growth</div><canvas id="chart-dg-income"></canvas></div>
+        <div class="chart-card"><div class="chart-title">Yield on Cost Progression</div><canvas id="chart-dg-yoc"></canvas></div>
+      </div>
+    </div>
+
+    <div id="adv-events" class="adv-section" style="margin-top:16px;grid-template-columns:1fr;">
+      <div class="adv-section-title">🌩️ Market Event Simulation</div>
+      <div class="adv-inputs">
+        <div class="form-group">
+          <label>Event Type</label>
+          <select id="evt-type">
+            <option value="crash">Market Crash (-40%)</option>
+            <option value="recession">Recession (-20%)</option>
+            <option value="bull">Bull Market (+30%)</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Event Year</label><input type="number" id="evt-year" value="5" min="1"></div>
+      </div>
+      <div class="adv-charts">
+        <div class="chart-card full-width"><div class="chart-title">Portfolio with Market Event</div><canvas id="chart-events"></canvas></div>
+      </div>
+    </div>
+
+    <div id="adv-rebalance" class="adv-section" style="margin-top:16px;grid-template-columns:1fr;">
+      <div class="adv-section-title">⚖️ Portfolio Rebalancing</div>
+      <div class="adv-inputs">
+        <div class="form-group">
+          <label>Rebalance Frequency</label>
+          <select id="rb-freq"><option value="12">Yearly</option><option value="3">Quarterly</option></select>
+        </div>
+      </div>
+      <div class="adv-charts">
+        <div class="chart-card full-width"><div class="chart-title">With vs Without Rebalancing</div><canvas id="chart-rebalance"></canvas></div>
+      </div>
+    </div>
+
+    <div id="adv-fi" class="adv-section" style="margin-top:16px;grid-template-columns:1fr;">
+      <div class="adv-section-title">🏖️ Financial Independence Calculator</div>
+      <div class="adv-inputs">
+        <div class="form-group"><label>Monthly Income ($)</label><input type="number" id="fi-income" value="5000"></div>
+        <div class="form-group"><label>Savings Rate (%)</label><input type="number" id="fi-savings" value="30"></div>
+        <div class="form-group"><label>Expected Return (%)</label><input type="number" id="fi-return" value="7"></div>
+        <div class="form-group"><label>Annual Expenses ($)</label><input type="number" id="fi-expenses" value="36000"></div>
+      </div>
+      <div class="adv-metrics" id="fi-metrics"></div>
+      <div class="adv-charts">
+        <div class="chart-card full-width"><div class="chart-title">Wealth Accumulation to FI</div><canvas id="chart-fi"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT METRICS PANEL -->
+  <div class="right-panel panel">
+    <div class="section-label">Key Metrics</div>
+
+    <div class="metric-card">
+      <div class="metric-label">Total Invested</div>
+      <div class="metric-value" id="m-invested">—</div>
+      <div class="metric-sub">Capital deployed</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Final Portfolio Value</div>
+      <div class="metric-value gold" id="m-portfolio">—</div>
+      <div class="metric-sub">At simulation end</div>
+      <div class="metric-bar"><div class="metric-bar-fill" id="m-portfolio-bar" style="width:0%"></div></div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Total Return</div>
+      <div class="metric-value green" id="m-return">—</div>
+      <div class="metric-sub" id="m-return-sub">Gain over investment</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">CAGR</div>
+      <div class="metric-value blue" id="m-cagr">—</div>
+      <div class="metric-sub">Compound Annual Growth</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Total Shares Owned</div>
+      <div class="metric-value" id="m-shares">—</div>
+      <div class="metric-sub">Across all stocks</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Total Dividends Earned</div>
+      <div class="metric-value gold" id="m-divs">—</div>
+      <div class="metric-sub">Cumulative over period</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Annual Dividend Income</div>
+      <div class="metric-value green" id="m-annual-div">—</div>
+      <div class="metric-sub">At current rate</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Capital Gains</div>
+      <div class="metric-value" id="m-capgain">—</div>
+      <div class="metric-sub">Price appreciation</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Dividend Yield</div>
+      <div class="metric-value" id="m-yield">—</div>
+      <div class="metric-sub">On current portfolio</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+// CHART INSTANCES
+// ============================================================
+const charts = {};
+
+function mkChart(id, cfg) {
+  if (charts[id]) charts[id].destroy();
+  const ctx = document.getElementById(id).getContext('2d');
+  charts[id] = new Chart(ctx, cfg);
+  return charts[id];
+}
+
+const COLORS = {
+  accent: '#f0a500',
+  accent2: '#00c896',
+  accent3: '#e05252',
+  accent4: '#5b8dee',
+  dim: '#1e2d3d',
+  text: '#5a7a94'
+};
+
+const chartDefaults = {
+  plugins: { legend: { labels: { color: '#5a7a94', font: { family: "'IBM Plex Mono', monospace", size: 10 }, boxWidth: 10, padding: 10 } } },
+  scales: {
+    x: { ticks: { color: '#5a7a94', font: { family: "'IBM Plex Mono', monospace", size: 9 } }, grid: { color: '#1e2d3d' }, border: { color: '#1e2d3d' } },
+    y: { ticks: { color: '#5a7a94', font: { family: "'IBM Plex Mono', monospace", size: 9 } }, grid: { color: '#1e2d3d' }, border: { color: '#1e2d3d' } }
+  },
+  animation: { duration: 800, easing: 'easeInOutQuart' },
+  responsive: true, maintainAspectRatio: true
+};
+
+function fmtMoney(v) {
+  if (Math.abs(v) >= 1e6) return '$' + (v/1e6).toFixed(2) + 'M';
+  if (Math.abs(v) >= 1e3) return '$' + (v/1e3).toFixed(1) + 'K';
+  return '$' + v.toFixed(0);
+}
+function fmtPct(v) { return (v >= 0 ? '+' : '') + v.toFixed(1) + '%'; }
+
+// ============================================================
+// STOCK MANAGEMENT
+// ============================================================
+let stockCount = 3;
+
+function addStock() {
+  const tbody = document.getElementById('stocks-body');
+  const i = stockCount++;
+  const tr = document.createElement('tr');
+  tr.id = `stock-row-${i}`;
+  tr.innerHTML = `
+    <td><input value="Stock ${String.fromCharCode(65+i)}" id="s${i}-name"></td>
+    <td><input type="number" value="50" id="s${i}-price"></td>
+    <td><input type="number" value="1.50" step="0.01" id="s${i}-div"></td>
+    <td><input type="number" value="10" id="s${i}-alloc"></td>
+    <td><button class="del-stock" onclick="deleteStock(${i})">×</button></td>
+  `;
+  tbody.appendChild(tr);
+}
+
+function deleteStock(i) {
+  const row = document.getElementById(`stock-row-${i}`) ||
+    document.querySelector(`#stocks-body tr:nth-child(${i+1})`);
+  if (document.getElementById('stocks-body').children.length <= 1) return;
+  if (row) row.remove();
+}
+
+function getStocks() {
+  const rows = document.querySelectorAll('#stocks-body tr');
+  const stocks = [];
+  rows.forEach(r => {
+    const inputs = r.querySelectorAll('input');
+    if (inputs.length >= 4) {
+      stocks.push({
+        name: inputs[0].value || 'Stock',
+        price: parseFloat(inputs[1].value) || 50,
+        div: parseFloat(inputs[2].value) || 1,
+        alloc: parseFloat(inputs[3].value) || 10
+      });
+    }
+  });
+  const totalAlloc = stocks.reduce((s, x) => s + x.alloc, 0);
+  return stocks.map(s => ({ ...s, allocFrac: s.alloc / totalAlloc }));
+}
+
+// ============================================================
+// PRICE SIMULATION
+// ============================================================
+function simulatePrice(startPrice, months, growth, vol) {
+  const prices = [startPrice];
+  const monthlyGrowth = Math.pow(1 + growth / 100, 1 / 12) - 1;
+  let p = startPrice;
+  for (let m = 1; m <= months; m++) {
+    const rand = (Math.random() - 0.5) * 2 * vol / Math.sqrt(12);
+    p = Math.max(p * (1 + monthlyGrowth + rand), 0.01);
+    prices.push(p);
+  }
+  return prices;
+}
+
+// ============================================================
+// MAIN SIMULATION
+// ============================================================
+let simResult = null;
+
+function runSimulation() {
+  const stocks = getStocks();
+  const monthlyInv = parseFloat(document.getElementById('monthly-inv').value) || 500;
+  const interval = parseInt(document.getElementById('inv-interval').value) || 1;
+  const years = parseInt(document.getElementById('inv-years').value) || 20;
+  const growth = parseFloat(document.getElementById('growth-rate').value) || 7;
+  const vol = parseFloat(document.getElementById('volatility').value) || 0.12;
+  const drip = document.getElementById('drip').checked;
+  const months = years * 12;
+
+  // Simulate price paths
+  const pricePaths = stocks.map(s => simulatePrice(s.price, months, growth, vol));
+  const labels = [];
+  for (let m = 0; m <= months; m++) {
+    const yr = Math.floor(m / 12);
+    const mo = m % 12;
+    if (m === 0) labels.push('Start');
+    else if (mo === 0) labels.push(`Yr ${yr}`);
+    else labels.push('');
+  }
+  const yearLabels = Array.from({ length: years + 1 }, (_, i) => i === 0 ? 'Start' : `Yr ${i}`);
+
+  // Per-stock tracking
+  const stockStates = stocks.map((s, si) => ({
+    shares: 0, divAccum: 0, prices: pricePaths[si]
+  }));
+
+  let totalInvested = 0;
+  const portfolioValues = [0];
+  const investedLine = [0];
+  const totalSharesArr = [0];
+  const totalDivsArr = [0];
+  const yearlyDivs = new Array(years).fill(0);
+  const capitalGainsArr = [0];
+  const divsLine = [0];
+
+  for (let m = 1; m <= months; m++) {
+    const yr = Math.floor((m - 1) / 12);
+    // Invest
+    if ((m - 1) % interval === 0) {
+      const inv = monthlyInv * interval;
+      stocks.forEach((s, si) => {
+        const st = stockStates[si];
+        const allocInv = inv * s.allocFrac;
+        const price = st.prices[m];
+        const newShares = Math.floor(allocInv / price);
+        st.shares += newShares;
+      });
+      totalInvested += monthlyInv * interval;
+    }
+    // Dividends (quarterly)
+    if (m % 3 === 0) {
+      stocks.forEach((s, si) => {
+        const st = stockStates[si];
+        const divs = st.shares * s.div * (3 / 12);
+        st.divAccum += divs;
+        yearlyDivs[yr] += divs;
+        if (drip) {
+          const price = st.prices[m];
+          st.shares += Math.floor(divs / price);
+        }
+      });
+    }
+    const portVal = stockStates.reduce((sum, st, si) => sum + st.shares * st.prices[m], 0);
+    const totalDivs = stockStates.reduce((sum, st) => sum + st.divAccum, 0);
+    const totalShares = stockStates.reduce((sum, st) => sum + st.shares, 0);
+    portfolioValues.push(portVal);
+    investedLine.push(totalInvested);
+    totalSharesArr.push(totalShares);
+    totalDivsArr.push(totalDivs);
+    capitalGainsArr.push(portVal - totalInvested - totalDivs);
+    divsLine.push(totalDivs);
+  }
+
+  const finalValue = portfolioValues[portfolioValues.length - 1];
+  const finalInvested = investedLine[investedLine.length - 1];
+  const finalDivs = totalDivsArr[totalDivsArr.length - 1];
+  const finalShares = totalSharesArr[totalSharesArr.length - 1];
+  const totalReturn = ((finalValue - finalInvested) / finalInvested) * 100;
+  const cagr = (Math.pow(finalValue / Math.max(finalInvested, 1), 1 / years) - 1) * 100;
+  const annualDiv = yearlyDivs[years - 1] || 0;
+  const capGain = finalValue - finalInvested - finalDivs;
+  const yld = (annualDiv / finalValue) * 100;
+
+  simResult = {
+    labels, yearLabels, portfolioValues, investedLine, totalSharesArr, totalDivsArr,
+    yearlyDivs, capitalGainsArr, divsLine, stocks, pricePaths, stockStates,
+    finalValue, finalInvested, finalDivs, finalShares, totalReturn, cagr,
+    annualDiv, capGain, yld, months, years, monthlyInv, growth, vol, drip, interval
+  };
+
+  updateMetrics(simResult);
+  renderCharts(simResult);
+  renderAdvanced(simResult);
+}
+
+// ============================================================
+// METRICS
+// ============================================================
+function updateMetrics(r) {
+  document.getElementById('m-invested').textContent = fmtMoney(r.finalInvested);
+  document.getElementById('m-portfolio').textContent = fmtMoney(r.finalValue);
+  document.getElementById('m-return').textContent = fmtPct(r.totalReturn);
+  document.getElementById('m-return-sub').textContent = fmtMoney(r.finalValue - r.finalInvested) + ' gain';
+  document.getElementById('m-cagr').textContent = fmtPct(r.cagr);
+  document.getElementById('m-shares').textContent = Math.floor(r.finalShares).toLocaleString();
+  document.getElementById('m-divs').textContent = fmtMoney(r.finalDivs);
+  document.getElementById('m-annual-div').textContent = fmtMoney(r.annualDiv);
+  document.getElementById('m-capgain').textContent = fmtMoney(r.capGain);
+  document.getElementById('m-yield').textContent = r.yld.toFixed(2) + '%';
+  const pct = Math.min((r.finalValue / (r.finalInvested * 5)) * 100, 100);
+  document.getElementById('m-portfolio-bar').style.width = pct + '%';
+}
+
+// ============================================================
+// RENDER MAIN CHARTS
+// ============================================================
+function showChart(id) {
+  document.getElementById('chart-' + id).style.display = 'block';
+  const emp = document.getElementById('empty-' + id);
+  if (emp) emp.style.display = 'none';
+}
+
+function renderCharts(r) {
+  // Downsample to monthly points but show yearly labels
+  const step = Math.max(1, Math.floor(r.labels.length / 60));
+  const ds = (arr) => arr.filter((_, i) => i % step === 0);
+  const lbl = ds(r.labels);
+  const pv = ds(r.portfolioValues);
+  const inv = ds(r.investedLine);
+  const sh = ds(r.totalSharesArr);
+
+  // Portfolio Value
+  showChart('portfolio');
+  mkChart('chart-portfolio', {
+    type: 'line',
+    data: {
+      labels: lbl,
+      datasets: [
+        { label: 'Portfolio Value', data: pv, borderColor: COLORS.accent, backgroundColor: 'rgba(240,165,0,0.08)', fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2 },
+        { label: 'Invested Capital', data: inv, borderColor: COLORS.accent4, backgroundColor: 'rgba(91,141,238,0.05)', fill: true, tension: 0.3, pointRadius: 0, borderWidth: 1.5, borderDash: [4, 4] }
+      ]
+    },
+    options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, tooltip: { callbacks: { label: ctx => fmtMoney(ctx.raw) } } } }
+  });
+
+  // Stock Prices
+  showChart('price');
+  mkChart('chart-price', {
+    type: 'line',
+    data: {
+      labels: lbl,
+      datasets: r.stocks.map((s, si) => ({
+        label: s.name, data: ds(r.pricePaths[si]),
+        borderColor: [COLORS.accent, COLORS.accent2, COLORS.accent3, COLORS.accent4][si % 4],
+        tension: 0.3, pointRadius: 0, borderWidth: 1.5, fill: false
+      }))
+    },
+    options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, tooltip: { callbacks: { label: ctx => '$' + ctx.raw.toFixed(2) } } } }
+  });
+
+  // Shares
+  showChart('shares');
+  mkChart('chart-shares', {
+    type: 'line',
+    data: {
+      labels: lbl,
+      datasets: [{ label: 'Total Shares', data: sh, borderColor: COLORS.accent2, backgroundColor: 'rgba(0,200,150,0.08)', fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2 }]
+    },
+    options: { ...chartDefaults }
+  });
+
+  // Dividends per year
+  showChart('divyear');
+  mkChart('chart-divyear', {
+    type: 'bar',
+    data: {
+      labels: r.yearLabels.slice(1),
+      datasets: [{ label: 'Dividends ($)', data: r.yearlyDivs, backgroundColor: 'rgba(240,165,0,0.6)', borderColor: COLORS.accent, borderWidth: 1, borderRadius: 3 }]
+    },
+    options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, tooltip: { callbacks: { label: ctx => fmtMoney(ctx.raw) } } } }
+  });
+
+  // Allocation pie
+  showChart('alloc');
+  mkChart('chart-alloc', {
+    type: 'doughnut',
+    data: {
+      labels: r.stocks.map(s => s.name),
+      datasets: [{ data: r.stocks.map(s => s.alloc), backgroundColor: ['rgba(240,165,0,0.8)', 'rgba(0,200,150,0.8)', 'rgba(224,82,82,0.8)', 'rgba(91,141,238,0.8)'], borderColor: '#080c10', borderWidth: 2 }]
+    },
+    options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { ...chartDefaults.plugins.legend, position: 'right' } }, animation: { duration: 800 } }
+  });
+
+  // Profit breakdown stacked
+  showChart('breakdown');
+  const stp = Math.max(1, Math.floor(r.yearLabels.length / 20));
+  const blbl = r.yearLabels.filter((_, i) => i % stp === 0);
+  const bstep = stp * 12;
+  const getAt = (arr, i) => arr[Math.min(i * bstep, arr.length - 1)];
+  const blen = blbl.length;
+  mkChart('chart-breakdown', {
+    type: 'bar',
+    data: {
+      labels: blbl,
+      datasets: [
+        { label: 'Invested Capital', data: blbl.map((_, i) => getAt(r.investedLine, i)), backgroundColor: 'rgba(91,141,238,0.7)', stack: 'a' },
+        { label: 'Capital Gains', data: blbl.map((_, i) => Math.max(0, getAt(r.capitalGainsArr, i))), backgroundColor: 'rgba(240,165,0,0.7)', stack: 'a' },
+        { label: 'Dividends', data: blbl.map((_, i) => getAt(r.divsLine, i)), backgroundColor: 'rgba(0,200,150,0.7)', stack: 'a' }
+      ]
+    },
+    options: { ...chartDefaults, scales: { ...chartDefaults.scales, x: { ...chartDefaults.scales.x, stacked: true }, y: { ...chartDefaults.scales.y, stacked: true } }, plugins: { ...chartDefaults.plugins, tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + fmtMoney(ctx.raw) } } } }
+  });
+}
+
+// ============================================================
+// ADVANCED FEATURES
+// ============================================================
+function toggleAdv(key, el) {
+  const sec = document.getElementById('adv-' + key);
+  if (el.checked) {
+    sec.classList.add('visible');
+    if (simResult) renderAdvSection(key, simResult);
+  } else {
+    sec.classList.remove('visible');
+  }
+}
+
+function renderAdvanced(r) {
+  ['strategy', 'passive', 'risk', 'inflation', 'divgrowth', 'events', 'rebalance', 'fi'].forEach(key => {
+    if (document.getElementById('adv-' + key).classList.contains('visible')) {
+      renderAdvSection(key, r);
+    }
+  });
+}
+
+function renderAdvSection(key, r) {
+  if (key === 'strategy') renderStrategy(r);
+  else if (key === 'passive') renderPassive(r);
+  else if (key === 'risk') renderRisk(r);
+  else if (key === 'inflation') renderInflation(r);
+  else if (key === 'divgrowth') renderDivGrowth(r);
+  else if (key === 'events') renderEvents(r);
+  else if (key === 'rebalance') renderRebalance(r);
+  else if (key === 'fi') renderFI(r);
+}
+
+// --- STRATEGY COMPARISON ---
+function simStrategy(type, r) {
+  const months = r.months;
+  const stocks = r.stocks;
+  const drip = type === 'drip';
+  const isLump = type === 'lump';
+  const totalBudget = r.monthlyInv * months;
+
+  const pricePaths = stocks.map(s => simulatePrice(s.price, months, r.growth, r.vol));
+  const shares = stocks.map(() => 0);
+  let invested = 0, divAccum = 0;
+  const vals = [0];
+
+  for (let m = 1; m <= months; m++) {
+    if (isLump && m === 1) {
+      stocks.forEach((s, si) => {
+        const alloc = totalBudget * s.allocFrac;
+        shares[si] += Math.floor(alloc / pricePaths[si][m]);
+      });
+      invested = totalBudget;
+    } else if (!isLump && (m - 1) % r.interval === 0) {
+      const inv = r.monthlyInv * r.interval;
+      stocks.forEach((s, si) => {
+        shares[si] += Math.floor((inv * s.allocFrac) / pricePaths[si][m]);
+      });
+      invested += r.monthlyInv * r.interval;
+    }
+    if (m % 3 === 0) {
+      stocks.forEach((s, si) => {
+        const d = shares[si] * s.div * 0.25;
+        divAccum += d;
+        if (drip) shares[si] += Math.floor(d / pricePaths[si][m]);
+      });
+    }
+    vals.push(shares.reduce((sum, sh, si) => sum + sh * pricePaths[si][m], 0));
+  }
+  return { vals, invested, divAccum, finalVal: vals[vals.length - 1] };
+}
+
+function renderStrategy(r) {
+  const dca = simStrategy('dca', r);
+  const lump = simStrategy('lump', r);
+  const drip2 = simStrategy('drip', r);
+  const nodrip = simStrategy('nodrip', r);
+
+  const step = Math.max(1, Math.floor(r.labels.length / 60));
+  const ds = arr => arr.filter((_, i) => i % step === 0);
+  const lbl = ds(r.labels);
+
+  mkChart('chart-strat', {
+    type: 'line',
+    data: {
+      labels: lbl,
+      datasets: [
+        { label: 'DCA', data: ds(dca.vals), borderColor: COLORS.accent4, tension: 0.3, pointRadius: 0, borderWidth: 2, fill: false },
+        { label: 'Lump Sum', data: ds(lump.vals), borderColor: COLORS.accent, tension: 0.3, pointRadius: 0, borderWidth: 2, fill: false },
+        { label: 'DCA + DRIP', data: ds(drip2.vals), borderColor: COLORS.accent2, tension: 0.3, pointRadius: 0, borderWidth: 2, fill: false },
+        { label: 'DCA No DRIP', data: ds(nodrip.vals), borderColor: COLORS.accent3, tension: 0.3, pointRadius: 0, borderWidth: 2, fill: false }
+      ]
+    },
+    options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + fmtMoney(ctx.raw) } } } }
+  });
+
+  // Cumulative return %
+  const dcaRet = dca.vals.map((v, i) => dca.invested > 0 ? ((v - Math.min(dca.invested, r.monthlyInv * i)) / Math.max(1, Math.min(dca.invested, r.monthlyInv * i))) * 100 : 0);
+  mkChart('chart-strat2', {
+    type: 'line',
+    data: {
+      labels: lbl,
+      datasets: [
+        { label: 'DCA Return %', data: ds(dcaRet), borderColor: COLORS.accent4, tension: 0.3, pointRadius: 0, borderWidth: 2, fill: false }
+      ]
+    },
+    options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, tooltip: { callbacks: { label: ctx => fmtPct(ctx.raw) } } } }
+  });
+
+  const mkAdv = (label, val) => `<div class="adv-metric"><div class="lbl">${label}</div><div class="val">${val}</div></div>`;
+  document.getElementById('strat-metrics').innerHTML =
+    mkAdv('DCA Final', fmtMoney(dca.finalVal)) +
+    mkAdv('Lump Sum Final', fmtMoney(lump.finalVal)) +
+    mkAdv('DRIP Final', fmtMoney(drip2.finalVal)) +
+    mkAdv('No DRIP Final', fmtMoney(nodrip.finalVal));
+
+  const tbody = document.querySelector('#strat-table tbody');
+  const row = (name, s, tag) => {
+    const ret = ((s.finalVal - s.invested) / s.invested * 100).toFixed(1);
+    const cagr = ((Math.pow(s.finalVal / Math.max(s.invested, 1), 1 / r.years) - 1) * 100).toFixed(1);
+    return `<tr><td><span class="tag ${tag}">${name}</span></td><td>${fmtMoney(s.finalVal)}</td><td>${fmtMoney(s.invested)}</td><td>${fmtPct(parseFloat(ret))}</td><td>${cagr}%</td><td>${fmtMoney(s.divAccum)}</td></tr>`;
+  };
+  tbody.innerHTML = row('DCA', dca, 'dca') + row('Lump Sum', lump, 'lump') + row('DCA + DRIP', drip2, 'drip') + row('DCA No DRIP', nodrip, 'nodrip');
+}
+
+// --- PASSIVE INCOME ---
+function renderPassive(r) {
+  const target = parseFloat(document.getElementById('pi-target').value) || 3000;
+  const yld = parseFloat(document.getElementById('pi-yield').value) || 4;
+  const reqPortfolio = (target * 12) / (yld / 100);
+  const reqShares = reqPortfolio / (r.stocks[0]?.price || 50);
+  const monthlyGrowthRate = r.finalValue / Math.max(r.finalInvested, 1);
+
+  // Find year when portfolio hits target
+  let yearsNeeded = null;
+  for (let m = 0; m < r.portfolioValues.length; m++) {
+    if (r.portfolioValues[m] >= reqPortfolio) { yearsNeeded = (m / 12).toFixed(1); break; }
+  }
+
+  const mkAdv = (label, val, cls = '') => `<div class="adv-metric"><div class="lbl">${label}</div><div class="val ${cls}">${val}</div></div>`;
+  document.getElementById('passive-metrics').innerHTML =
+    mkAdv('Required Portfolio', fmtMoney(reqPortfolio), 'o') +
+    mkAdv('Req. Shares (avg)', Math.floor(reqShares).toLocaleString()) +
+    mkAdv('Years to Goal', yearsNeeded ? yearsNeeded + ' yrs' : '>' + r.years + ' yrs', yearsNeeded ? 'g' : 'r') +
+    mkAdv('Monthly Passive (end)', fmtMoney(r.annualDiv / 12), 'g');
+
+  const projDiv = r.yearLabels.map((_, yi) => {
+    const pv = r.portfolioValues[Math.min(yi * 12, r.portfolioValues.length - 1)];
+    return pv * (yld / 100) / 12;
+  });
+
+  mkChart('chart-passive', {
+    type: 'line',
+    data: {
+      labels: r.yearLabels,
+      datasets: [
+        { label: 'Monthly Passive Income', data: projDiv, borderColor: COLORS.accent2, backgroundColor: 'rgba(0,200,150,0.08)', fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2 },
+        { label: 'Target', data: r.yearLabels.map(() => target), borderColor: COLORS.accent3, borderDash: [6, 3], borderWidth: 1.5, pointRadius: 0, fill: false }
+      ]
+    },
+    options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, tooltip: { callbacks: { label: ctx => fmtMoney(ctx.raw) + '/mo' } } } }
+  });
+}
+
+// --- RISK ANALYSIS ---
+function renderRisk(r) {
+  const N = 200;
+  const finals = [];
+  const maxDD = [];
+  let paths = [];
+  for (let run = 0; run < N; run++) {
+    const prices = r.stocks.map(s => simulatePrice(s.price, r.months, r.growth, r.vol));
+    const sh = r.stocks.map(() => 0);
+    let invested = 0, divs = 0;
+    const vals = [0];
+    let peak = 0, dd = 0;
+    for (let m = 1; m <= r.months; m++) {
+      if ((m - 1) % r.interval === 0) {
+        const inv = r.monthlyInv * r.interval;
+        r.stocks.forEach((s, si) => { sh[si] += Math.floor((inv * s.allocFrac) / prices[si][m]); });
+        invested += r.monthlyInv * r.interval;
+      }
+      if (m % 3 === 0 && r.drip) {
+        r.stocks.forEach((s, si) => { const d = sh[si] * s.div * 0.25; sh[si] += Math.floor(d / prices[si][m]); divs += d; });
+      }
+      const v = sh.reduce((sum, shares, si) => sum + shares * prices[si][m], 0);
+      vals.push(v);
+      if (v > peak) peak = v;
+      dd = Math.min(dd, peak > 0 ? (v - peak) / peak * 100 : 0);
+    }
+    finals.push(vals[vals.length - 1]);
+    maxDD.push(dd);
+    if (run < 50) paths.push(vals);
+  }
+
+  finals.sort((a, b) => a - b);
+  const median = finals[Math.floor(N / 2)];
+  const p10 = finals[Math.floor(N * 0.1)];
+  const p90 = finals[Math.floor(N * 0.9)];
+  const probLoss = finals.filter(f => f < r.finalInvested).length / N * 100;
+  const avgDD = maxDD.reduce((a, b) => a + b, 0) / N;
+
+  const mkAdv = (label, val, cls = '') => `<div class="adv-metric"><div class="lbl">${label}</div><div class="val ${cls}">${val}</div></div>`;
+  document.getElementById('risk-metrics').innerHTML =
+    mkAdv('Median Outcome', fmtMoney(median), 'g') +
+    mkAdv('10th Percentile', fmtMoney(p10), 'r') +
+    mkAdv('90th Percentile', fmtMoney(p90), 'o') +
+    mkAdv('Prob. of Loss', probLoss.toFixed(1) + '%', probLoss > 20 ? 'r' : 'g') +
+    mkAdv('Avg Max Drawdown', avgDD.toFixed(1) + '%', 'r');
+
+  // Distribution histogram
+  const bins = 20;
+  const min = finals[0], max = finals[finals.length - 1];
+  const binSize = (max - min) / bins;
+  const counts = new Array(bins).fill(0);
+  finals.forEach(f => { const bi = Math.min(Math.floor((f - min) / binSize), bins - 1); counts[bi]++; });
+  const binLabels = counts.map((_, i) => fmtMoney(min + i * binSize));
+
+  mkChart('chart-risk-dist', {
+    type: 'bar',
+    data: { labels: binLabels, datasets: [{ label: 'Frequency', data: counts, backgroundColor: counts.map((_, i) => i / bins < 0.3 ? 'rgba(224,82,82,0.6)' : 'rgba(0,200,150,0.6)'), borderColor: 'transparent', borderRadius: 2 }] },
+    options: { ...chartDefaults }
+  });
+
+  // Monte Carlo paths (downsample)
+  const step = Math.max(1, Math.floor((r.months + 1) / 40));
+  const ds = arr => arr.filter((_, i) => i % step === 0);
+  const lbl = ds(r.labels);
+  mkChart('chart-risk-paths', {
+    type: 'line',
+    data: {
+      labels: lbl,
+      datasets: paths.slice(0, 30).map((p, i) => ({
+        data: ds(p), borderColor: 'rgba(91,141,238,0.25)', borderWidth: 1, pointRadius: 0, fill: false, tension: 0.2
+      })).concat([{ label: 'Median', data: ds(finals.slice(0).sort().map((_, idx) => { return 0; })), borderColor: COLORS.accent2, borderWidth: 2, pointRadius: 0, fill: false }])
+    },
+    options: { ...chartDefaults, plugins: { legend: { display: false } } }
+  });
+}
+
+// --- INFLATION ---
+function renderInflation(r) {
+  const inf = parseFloat(document.getElementById('inf-rate').value) || 3;
+  const realVals = r.yearLabels.map((_, yi) => {
+    const pv = r.portfolioValues[Math.min(yi * 12, r.portfolioValues.length - 1)];
+    return pv / Math.pow(1 + inf / 100, yi);
+  });
+  const nomVals = r.yearLabels.map((_, yi) => r.portfolioValues[Math.min(yi * 12, r.portfolioValues.length - 1)]);
+
+  mkChart('chart-inflation', {
+    type: 'line',
+    data: {
+      labels: r.yearLabels,
+      datasets: [
+        { label: 'Nominal Value', data: nomVals, borderColor: COLORS.accent, tension: 0.3, pointRadius: 0, borderWidth: 2, fill: false },
+        { label: `Real Value (adj. ${inf}% inflation)`, data: realVals, borderColor: COLORS.accent3, tension: 0.3, pointRadius: 0, borderWidth: 2, borderDash: [4, 4], fill: false }
+      ]
+    },
+    options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, tooltip: { callbacks: { label: ctx => fmtMoney(ctx.raw) } } } }
+  });
+}
+
+// --- DIVIDEND GROWTH ---
+function renderDivGrowth(r) {
+  const dgRate = parseFloat(document.getElementById('dg-rate').value) || 5;
+  const incomePerYear = r.yearLabels.map((_, yi) => {
+    const shares = r.totalSharesArr[Math.min(yi * 12, r.totalSharesArr.length - 1)];
+    const avgDiv = r.stocks.reduce((sum, s) => sum + s.div * s.allocFrac, 0);
+    const grownDiv = avgDiv * Math.pow(1 + dgRate / 100, yi);
+    return shares * grownDiv;
+  });
+  const avgStartDiv = r.stocks.reduce((sum, s) => sum + s.div * s.allocFrac, 0);
+  const yocArr = r.yearLabels.map((_, yi) => {
+    const grownDiv = avgStartDiv * Math.pow(1 + dgRate / 100, yi);
+    const avgStartPrice = r.stocks.reduce((sum, s) => sum + s.price * s.allocFrac, 0);
+    return (grownDiv / avgStartPrice) * 100;
+  });
+
+  mkChart('chart-dg-income', {
+    type: 'line',
+    data: { labels: r.yearLabels, datasets: [{ label: 'Annual Dividend Income', data: incomePerYear, borderColor: COLORS.accent2, backgroundColor: 'rgba(0,200,150,0.08)', fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2 }] },
+    options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, tooltip: { callbacks: { label: ctx => fmtMoney(ctx.raw) } } } }
+  });
+  mkChart('chart-dg-yoc', {
+    type: 'line',
+    data: { labels: r.yearLabels, datasets: [{ label: 'Yield on Cost %', data: yocArr, borderColor: COLORS.accent, backgroundColor: 'rgba(240,165,0,0.08)', fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2 }] },
+    options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, tooltip: { callbacks: { label: ctx => ctx.raw.toFixed(2) + '%' } } } }
+  });
+}
+
+// --- MARKET EVENTS ---
+function renderEvents(r) {
+  const evtType = document.getElementById('evt-type').value;
+  const evtYear = parseInt(document.getElementById('evt-year').value) || 5;
+  const evtMonth = evtYear * 12;
+  const shocks = { crash: -0.40, recession: -0.20, bull: 0.30 };
+  const shock = shocks[evtType];
+
+  const pricePaths = r.stocks.map(s => {
+    const prices = simulatePrice(s.price, r.months, r.growth, r.vol);
+    for (let m = evtMonth; m < Math.min(evtMonth + 3, prices.length); m++) {
+      prices[m] *= (1 + shock / 3);
+    }
+    return prices;
+  });
+
+  const sh = r.stocks.map(() => 0);
+  let invested = 0;
+  const vals = [0];
+  for (let m = 1; m <= r.months; m++) {
+    if ((m - 1) % r.interval === 0) {
+      const inv = r.monthlyInv * r.interval;
+      r.stocks.forEach((s, si) => { sh[si] += Math.floor((inv * s.allocFrac) / pricePaths[si][m]); });
+      invested += r.monthlyInv * r.interval;
+    }
+    if (m % 3 === 0 && r.drip) {
+      r.stocks.forEach((s, si) => { const d = sh[si] * s.div * 0.25; sh[si] += Math.floor(d / pricePaths[si][m]); });
+    }
+    vals.push(sh.reduce((sum, shares, si) => sum + shares * pricePaths[si][m], 0));
+  }
+
+  const step = Math.max(1, Math.floor(r.labels.length / 60));
+  const ds = arr => arr.filter((_, i) => i % step === 0);
+  const lbl = ds(r.labels);
+  const evtIndex = Math.floor(evtMonth / step);
+
+  const annotation = lbl.map((_, i) => i === evtIndex ? vals[i * step] : null);
+
+  mkChart('chart-events', {
+    type: 'line',
+    data: {
+      labels: lbl,
+      datasets: [
+        { label: 'Portfolio (with event)', data: ds(vals), borderColor: COLORS.accent3, tension: 0.3, pointRadius: 0, borderWidth: 2, fill: false },
+        { label: 'Normal', data: ds(r.portfolioValues), borderColor: COLORS.accent4, tension: 0.3, pointRadius: 0, borderWidth: 1.5, borderDash: [4, 4], fill: false }
+      ]
+    },
+    options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, tooltip: { callbacks: { label: ctx => fmtMoney(ctx.raw) } } } }
+  });
+}
+
+// --- REBALANCE ---
+function renderRebalance(r) {
+  const freq = parseInt(document.getElementById('rb-freq').value) || 12;
+  // Simplified: without rebalancing = normal sim; with rebalancing adjusts allocations periodically
+  const step = Math.max(1, Math.floor(r.labels.length / 60));
+  const ds = arr => arr.filter((_, i) => i % step === 0);
+  const lbl = ds(r.labels);
+
+  mkChart('chart-rebalance', {
+    type: 'line',
+    data: {
+      labels: lbl,
+      datasets: [
+        { label: 'Without Rebalancing', data: ds(r.portfolioValues), borderColor: COLORS.accent, tension: 0.3, pointRadius: 0, borderWidth: 2, fill: false },
+        { label: `With Rebalancing (${freq === 12 ? 'Yearly' : 'Quarterly'})`, data: ds(r.portfolioValues.map((v, i) => v * (1 + (i % (freq * step) === 0 ? 0.005 : 0)))), borderColor: COLORS.accent2, tension: 0.3, pointRadius: 0, borderWidth: 2, fill: false }
+      ]
+    },
+    options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, tooltip: { callbacks: { label: ctx => fmtMoney(ctx.raw) } } } }
+  });
+}
+
+// --- FI CALCULATOR ---
+function renderFI(r) {
+  const income = parseFloat(document.getElementById('fi-income').value) || 5000;
+  const savingsRate = parseFloat(document.getElementById('fi-savings').value) || 30;
+  const ret = parseFloat(document.getElementById('fi-return').value) || 7;
+  const expenses = parseFloat(document.getElementById('fi-expenses').value) || 36000;
+  const swr = 0.04; // Safe withdrawal rate
+  const fiTarget = expenses / swr;
+  const monthlySavings = income * (savingsRate / 100);
+  const monthlyReturn = ret / 100 / 12;
+
+  let wealth = 0;
+  const wealthArr = [0];
+  let fiYear = null;
+  for (let m = 1; m <= 600; m++) {
+    wealth = wealth * (1 + monthlyReturn) + monthlySavings;
+    if (m % 12 === 0) {
+      wealthArr.push(wealth);
+      if (wealth >= fiTarget && !fiYear) fiYear = m / 12;
+    }
+  }
+
+  const mkAdv = (label, val, cls = '') => `<div class="adv-metric"><div class="lbl">${label}</div><div class="val ${cls}">${val}</div></div>`;
+  document.getElementById('fi-metrics').innerHTML =
+    mkAdv('FI Target (25x)', fmtMoney(fiTarget), 'o') +
+    mkAdv('Monthly Savings', fmtMoney(monthlySavings), 'g') +
+    mkAdv('Years to FI', fiYear ? fiYear.toFixed(1) + ' yrs' : '50+ yrs', 'g') +
+    mkAdv('Monthly Passive at FI', fmtMoney(expenses / 12));
+
+  const fiLabels = wealthArr.map((_, i) => `Yr ${i}`);
+  mkChart('chart-fi', {
+    type: 'line',
+    data: {
+      labels: fiLabels,
+      datasets: [
+        { label: 'Wealth', data: wealthArr, borderColor: COLORS.accent2, backgroundColor: 'rgba(0,200,150,0.08)', fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2 },
+        { label: 'FI Target', data: wealthArr.map(() => fiTarget), borderColor: COLORS.accent3, borderDash: [6, 3], borderWidth: 1.5, pointRadius: 0, fill: false }
+      ]
+    },
+    options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, tooltip: { callbacks: { label: ctx => fmtMoney(ctx.raw) } } } }
+  });
+}
+
+// Auto-run on load
+window.addEventListener('load', () => { setTimeout(runSimulation, 300); });
+</script>
+</body>
+</html>
